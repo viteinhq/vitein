@@ -156,8 +156,8 @@ mass deletion, etc.).
 4. Confirm the API is now talking to the restored database:
 
    ```bash
-   curl https://api.vite.in/v1/health
-   # → "db": "connected"
+   curl 'https://api.vite.in/v1/health?deep=1'
+   # → "db": "connected"  (shallow /v1/health reports "db":"skipped")
    curl -X POST https://api.vite.in/v1/events -d '...' # smoke
    ```
 

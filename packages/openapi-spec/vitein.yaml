@@ -45,9 +45,27 @@ paths:
       operationId: getHealth
       summary: Health check
       description: |
-        Returns service health including database connectivity. Used by CI,
-        uptime monitors, and the `/v1/health` smoke test in `apps/api`.
+        Returns service health. **Shallow by default** — the response
+        reports the worker is up without touching the database (`db` is
+        `skipped`). Pass `?deep=1` to additionally probe the database with
+        a `SELECT 1`; only then is `db` one of `connected` / `unavailable`
+        / `error`.
+
+        The split exists so high-frequency uptime monitors can poll the
+        shallow check every minute without keeping Neon's compute awake
+        (which on the Free plan exhausts the monthly compute-hour budget).
+        Poll the deep check sparingly (≥ 10 min) — see
+        `docs/ops/uptime-monitors.md`.
       tags: [system]
+      parameters:
+        - name: deep
+          in: query
+          required: false
+          schema: { type: string, enum: ['1', 'true'] }
+          description: |
+            When `1` or `true`, run a `SELECT 1` against the database and
+            report the result in `db`. Omit for a shallow check that does
+            not touch the database.
       responses:
         '200':
           description: Service is reachable; database status is reported in the body.
@@ -1112,11 +1130,13 @@ components:
           description: Which Worker environment answered.
         db:
           type: string
-          enum: [connected, unavailable, error]
+          enum: [connected, unavailable, error, skipped]
           description: |
-            - `connected` — `SELECT 1` succeeded.
+            - `connected` — `SELECT 1` succeeded (deep check only).
             - `unavailable` — `DATABASE_URL` not configured (expected in local dev without Neon).
-            - `error` — connection attempt failed.
+            - `error` — connection attempt failed (deep check only).
+            - `skipped` — shallow check; the database was not probed. This
+              is the default when `?deep=1` is not passed.
         ts:
           type: string
           format: date-time

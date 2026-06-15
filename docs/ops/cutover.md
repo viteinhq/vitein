@@ -58,7 +58,7 @@ intermediate hostnames `api.vite.in`, `mcp.vite.in`, and a prelaunch
 subdomain like `www.vite.in` or `app.vite.in` (whichever the web app
 will live behind once apex is HTTPS-cached on Cloudflare).
 
-- [ ] `curl https://api.vite.in/v1/health` → `{"status":"ok","db":"connected",...}`
+- [ ] `curl 'https://api.vite.in/v1/health?deep=1'` → `{"status":"ok","db":"connected",...}` (the shallow `/v1/health` reports `db:"skipped"` — add `?deep=1` to probe the DB)
 - [ ] `curl https://api.vite.in/v1/health | jq .buildSha` matches the
       latest production tag's commit (verifies the deploy actually went).
 - [ ] Open `https://www.vite.in/` in a browser, create a real event with

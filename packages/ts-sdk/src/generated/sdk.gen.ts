@@ -139,8 +139,17 @@ export type Options<
 /**
  * Health check
  *
- * Returns service health including database connectivity. Used by CI,
- * uptime monitors, and the `/v1/health` smoke test in `apps/api`.
+ * Returns service health. **Shallow by default** — the response
+ * reports the worker is up without touching the database (`db` is
+ * `skipped`). Pass `?deep=1` to additionally probe the database with
+ * a `SELECT 1`; only then is `db` one of `connected` / `unavailable`
+ * / `error`.
+ *
+ * The split exists so high-frequency uptime monitors can poll the
+ * shallow check every minute without keeping Neon's compute awake
+ * (which on the Free plan exhausts the monthly compute-hour budget).
+ * Poll the deep check sparingly (≥ 10 min) — see
+ * `docs/ops/uptime-monitors.md`.
  *
  */
 export const getHealth = <ThrowOnError extends boolean = false>(

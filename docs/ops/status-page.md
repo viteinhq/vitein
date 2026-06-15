@@ -25,17 +25,22 @@ unlimited history at 1-day granularity, 90-day full history.
 
 2. Create monitors matching [`uptime-monitors.md`](./uptime-monitors.md):
 
-   | Name        | URL                                     | Keyword            |
-   | ----------- | --------------------------------------- | ------------------ |
-   | Web staging | `https://next.vite.in/`                 | `vite.in`          |
-   | API staging | `https://api-staging.vite.in/v1/health` | `"db":"connected"` |
-   | MCP staging | `https://mcp-staging.vite.in/`          | `vitein-mcp`       |
-   | Web prod\*  | `https://vite.in/`                      | `vite.in`          |
-   | API prod\*  | `https://api.vite.in/v1/health`         | `"db":"connected"` |
-   | MCP prod\*  | `https://mcp.vite.in/`                  | `vitein-mcp`       |
+   | Name        | URL                                            | Keyword            |
+   | ----------- | ---------------------------------------------- | ------------------ |
+   | Web staging | `https://next.vite.in/`                        | `vite.in`          |
+   | API staging | `https://api-staging.vite.in/v1/health?deep=1` | `"db":"connected"` |
+   | MCP staging | `https://mcp-staging.vite.in/`                 | `vitein-mcp`       |
+   | Web prod\*  | `https://vite.in/`                             | `vite.in`          |
+   | API prod\*  | `https://api.vite.in/v1/health?deep=1`         | `"db":"connected"` |
+   | MCP prod\*  | `https://mcp.vite.in/`                         | `vitein-mcp`       |
 
    \* Wire prod monitors only after the cutover deploy is live; otherwise
    they'll constantly alert.
+
+   The `?deep=1` health monitors run a `SELECT 1` — poll them at **15 min**,
+   not the default 1 min, or Neon's Free-plan compute budget is exhausted
+   (see [`uptime-monitors.md`](./uptime-monitors.md)). A shallow
+   `"status":"ok"` monitor can poll every minute.
 
 3. Status page → Create new → name "vite.in" → group monitors:
    - **Web** (web staging + web prod)
