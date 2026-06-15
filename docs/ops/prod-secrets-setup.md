@@ -155,9 +155,10 @@ only names).
 Then deploy via the tagged-release path (`api-vX.Y.Z`), and curl:
 
 ```bash
-curl https://api.vite.in/v1/health
+curl 'https://api.vite.in/v1/health?deep=1'
 ```
 
 Expect `{"status":"ok","environment":"production","db":"connected",...}`.
+(Without `?deep=1` the check is shallow and reports `db:"skipped"`.)
 If `db: error` or `db: unavailable`, jump to the
 [Neon outage playbook](runbook.md#neon-outage).

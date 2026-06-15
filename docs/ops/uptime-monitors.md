@@ -6,7 +6,8 @@ should be configured there — copy each row into a new monitor.
 For each monitor:
 
 - **Type:** HTTP(s) — Keyword
-- **Interval:** 60 seconds
+- **Interval:** 60 seconds — **except** the DB-deep health monitors,
+  which run at **900 seconds (15 min)**. See the warning below.
 - **Retries:** 2
 - **Notifications:** route to whichever channel the Kuma instance is
   already wired to (Telegram, Email, push, etc.)
@@ -17,17 +18,27 @@ is absent from the response — useful for catching "API is up but DB is
 broken" (the keyword `"db":"connected"` will be missing) without
 adding a custom synthetic check.
 
+> **⚠️ Do not poll a DB-touching health check every minute.**
+> `/v1/health` is **shallow by default** (no DB query, `db` is
+> `skipped`). The DB probe is opt-in via **`?deep=1`** and runs a
+> `SELECT 1`. A `SELECT 1` on every poll keeps Neon's compute from
+> autosuspending; at a 60s interval it pins the compute awake 24/7 and
+> burns the entire Free-plan compute-hour budget in about a week (the
+> 2026-06-15 exhaustion). Therefore: poll the **status** monitor
+> (`"status":"ok"`, shallow) every 60s, and the **DB** monitor
+> (`?deep=1`, `"db":"connected"`) at **15-minute** intervals only.
+
 ---
 
 ## Staging — current targets
 
-| Name                          | URL                                   | Keyword            | Notes                                                                                                                                       |
-| ----------------------------- | ------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web — staging landing         | https://next.vite.in/                 | `vite.in`          | Catches CSP/JS bundle issues that 200 the HTML but break rendering — the brand string lives in the rendered body.                           |
-| API — staging health (DB)     | https://api-staging.vite.in/v1/health | `"db":"connected"` | The 2026-05-12 outage would have triggered this monitor — health 200'd but db key was `"error"`.                                            |
-| API — staging health (status) | https://api-staging.vite.in/v1/health | `"status":"ok"`    | Catches non-200 from the health route itself.                                                                                               |
-| MCP — staging banner          | https://mcp-staging.vite.in/          | `vitein-mcp`       | Server-info banner; if the worker is down the GET will 5xx.                                                                                 |
-| Media — staging R2 reach      | https://media-staging.vite.in/        | (any 2xx/4xx)      | R2 public bucket reachable. A 404 with no body is fine — Kuma's status range catches a hard 5xx or DNS fail. Set accepted status `200-499`. |
+| Name                          | URL                                          | Keyword            | Notes                                                                                                                                                                                                                          |
+| ----------------------------- | -------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Web — staging landing         | https://next.vite.in/                        | `vite.in`          | Catches CSP/JS bundle issues that 200 the HTML but break rendering — the brand string lives in the rendered body.                                                                                                              |
+| API — staging health (DB)     | https://api-staging.vite.in/v1/health?deep=1 | `"db":"connected"` | **Interval 15 min.** Deep probe (`SELECT 1`). The 2026-05-12 outage would have triggered this — health 200'd but db key was `"error"`. Polling this every minute is what exhausted the Neon Free compute budget on 2026-06-15. |
+| API — staging health (status) | https://api-staging.vite.in/v1/health        | `"status":"ok"`    | **Interval 60s.** Shallow — does not touch the DB. Catches non-200 from the health route itself.                                                                                                                               |
+| MCP — staging banner          | https://mcp-staging.vite.in/                 | `vitein-mcp`       | Server-info banner; if the worker is down the GET will 5xx.                                                                                                                                                                    |
+| Media — staging R2 reach      | https://media-staging.vite.in/               | (any 2xx/4xx)      | R2 public bucket reachable. A 404 with no body is fine — Kuma's status range catches a hard 5xx or DNS fail. Set accepted status `200-499`.                                                                                    |
 
 ## Production — wire these once the prod cutover happens
 
@@ -35,12 +46,12 @@ Don't enable these monitors until the corresponding surface exists,
 otherwise they'll trigger constant alerts. Listed here as the eventual
 state.
 
-| Name                             | URL                           | Keyword            |
-| -------------------------------- | ----------------------------- | ------------------ |
-| Web — production                 | https://vite.in/              | `vite.in`          |
-| API — production health (DB)     | https://api.vite.in/v1/health | `"db":"connected"` |
-| API — production health (status) | https://api.vite.in/v1/health | `"status":"ok"`    |
-| MCP — production                 | https://mcp.vite.in/          | `vitein-mcp`       |
+| Name                             | URL                                  | Keyword                                 |
+| -------------------------------- | ------------------------------------ | --------------------------------------- |
+| Web — production                 | https://vite.in/                     | `vite.in`                               |
+| API — production health (DB)     | https://api.vite.in/v1/health?deep=1 | `"db":"connected"` (interval 15 min)    |
+| API — production health (status) | https://api.vite.in/v1/health        | `"status":"ok"` (interval 60s, shallow) |
+| MCP — production                 | https://mcp.vite.in/                 | `vitein-mcp`                            |
 
 ## Heartbeats — cron-driven jobs
 

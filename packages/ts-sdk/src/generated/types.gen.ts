@@ -18,12 +18,14 @@ export type HealthResponse = {
    */
   environment: 'dev' | 'staging' | 'production';
   /**
-   * - `connected` — `SELECT 1` succeeded.
+   * - `connected` — `SELECT 1` succeeded (deep check only).
    * - `unavailable` — `DATABASE_URL` not configured (expected in local dev without Neon).
-   * - `error` — connection attempt failed.
+   * - `error` — connection attempt failed (deep check only).
+   * - `skipped` — shallow check; the database was not probed. This
+   * is the default when `?deep=1` is not passed.
    *
    */
-  db: 'connected' | 'unavailable' | 'error';
+  db: 'connected' | 'unavailable' | 'error' | 'skipped';
   /**
    * Server's clock at the moment the response was built.
    */
@@ -519,7 +521,15 @@ export type CreatorTokenHeader = string;
 export type GetHealthData = {
   body?: never;
   path?: never;
-  query?: never;
+  query?: {
+    /**
+     * When `1` or `true`, run a `SELECT 1` against the database and
+     * report the result in `db`. Omit for a shallow check that does
+     * not touch the database.
+     *
+     */
+    deep?: '1' | 'true';
+  };
   url: '/v1/health';
 };
 
